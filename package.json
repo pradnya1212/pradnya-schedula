@@ -14,6 +14,7 @@
     "start:prod": "node dist/src/main",
     "db:migrate": "ts-node src/scripts/run-migrations.ts",
     "db:reset": "ts-node src/scripts/force-recreate-schema.ts",
+    "db:seed": "ts-node src/scripts/seed-database.ts",
     "db:view": "ts-node src/scripts/view-database.ts",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "test": "jest",
