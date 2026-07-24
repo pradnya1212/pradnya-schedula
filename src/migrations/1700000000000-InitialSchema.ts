@@ -7,9 +7,14 @@ export class InitialSchema1700000000000 implements MigrationInterface {
     // Enable UUID extension in PostgreSQL
     await queryRunner.query(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`);
 
+    // Ensure clean fresh schema by dropping legacy tables if they exist
+    await queryRunner.query(`DROP TABLE IF EXISTS "patient_profiles" CASCADE;`);
+    await queryRunner.query(`DROP TABLE IF EXISTS "doctor_profiles" CASCADE;`);
+    await queryRunner.query(`DROP TABLE IF EXISTS "users" CASCADE;`);
+
     // Create users table
     await queryRunner.query(`
-      CREATE TABLE IF NOT EXISTS "users" (
+      CREATE TABLE "users" (
         "id" uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
         "email" varchar NOT NULL CONSTRAINT "UQ_users_email" UNIQUE,
         "password" varchar NOT NULL,
@@ -21,7 +26,7 @@ export class InitialSchema1700000000000 implements MigrationInterface {
 
     // Create separate doctor_profiles table
     await queryRunner.query(`
-      CREATE TABLE IF NOT EXISTS "doctor_profiles" (
+      CREATE TABLE "doctor_profiles" (
         "id" uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
         "userId" uuid NOT NULL CONSTRAINT "UQ_doctor_profiles_userId" UNIQUE,
         "fullName" varchar NOT NULL,
@@ -37,7 +42,7 @@ export class InitialSchema1700000000000 implements MigrationInterface {
 
     // Create separate patient_profiles table
     await queryRunner.query(`
-      CREATE TABLE IF NOT EXISTS "patient_profiles" (
+      CREATE TABLE "patient_profiles" (
         "id" uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
         "userId" uuid NOT NULL CONSTRAINT "UQ_patient_profiles_userId" UNIQUE,
         "fullName" varchar NOT NULL,
@@ -53,8 +58,8 @@ export class InitialSchema1700000000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`DROP TABLE IF EXISTS "patient_profiles";`);
-    await queryRunner.query(`DROP TABLE IF EXISTS "doctor_profiles";`);
-    await queryRunner.query(`DROP TABLE IF EXISTS "users";`);
+    await queryRunner.query(`DROP TABLE IF EXISTS "patient_profiles" CASCADE;`);
+    await queryRunner.query(`DROP TABLE IF EXISTS "doctor_profiles" CASCADE;`);
+    await queryRunner.query(`DROP TABLE IF EXISTS "users" CASCADE;`);
   }
 }
