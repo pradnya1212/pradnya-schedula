@@ -30,6 +30,14 @@ async function viewDatabaseContents() {
     const patients = await client.query('SELECT id, "userId", "fullName", age, gender, "contactDetails" FROM patient_profiles;');
     console.table(patients.rows);
 
+    console.log('\n📅 RECURRING AVAILABILITY TABLE ("recurring_availability"):');
+    const recurring = await client.query('SELECT id, "doctorId", "dayOfWeek", "startTime", "endTime", "isAvailable" FROM recurring_availability;');
+    console.table(recurring.rows);
+
+    console.log('\n📅 CUSTOM AVAILABILITY OVERRIDE TABLE ("custom_availability"):');
+    const custom = await client.query('SELECT id, "doctorId", date, "startTime", "endTime", "isAvailable", reason FROM custom_availability;');
+    console.table(custom.rows);
+
     console.log('\n======================================================\n');
   } catch (error) {
     console.error('❌ Error reading database:', error.message);

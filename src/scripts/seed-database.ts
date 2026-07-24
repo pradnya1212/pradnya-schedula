@@ -27,9 +27,9 @@ async function seedDatabase() {
     const doc1Id = docRes1.rows[0].id;
 
     // Insert Doctor Profile 1
-    await client.query(
+    const docProfRes1 = await client.query(
       `INSERT INTO doctor_profiles ("userId", "fullName", specialization, experience, qualification, "profileDetails") 
-       VALUES ($1, $2, $3, $4, $5, $6);`,
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id;`,
       [
         doc1Id,
         'Dr. Rahul Sharma',
@@ -38,6 +38,22 @@ async function seedDatabase() {
         'MBBS MD DM',
         'Senior Heart Specialist with 12+ years experience in interventional cardiology.',
       ],
+    );
+    const docProf1Id = docProfRes1.rows[0].id;
+
+    // Recurring Slots for Doctor 1 (Monday 10:00 - 13:00, Tuesday 14:00 - 17:00)
+    await client.query(
+      `INSERT INTO recurring_availability ("doctorId", "dayOfWeek", "startTime", "endTime", "isAvailable")
+       VALUES ($1, 'MONDAY', '10:00', '13:00', true),
+              ($1, 'TUESDAY', '14:00', '17:00', true);`,
+      [docProf1Id],
+    );
+
+    // Custom Date Override for Doctor 1 (2026-06-15 -> 14:00 - 16:00)
+    await client.query(
+      `INSERT INTO custom_availability ("doctorId", date, "startTime", "endTime", "isAvailable", reason)
+       VALUES ($1, '2026-06-15', '14:00', '16:00', true, 'Special Afternoon Clinic');`,
+      [docProf1Id],
     );
 
     // Insert Doctor User 2
@@ -82,31 +98,11 @@ async function seedDatabase() {
       ],
     );
 
-    // Insert Patient User 2
-    const patRes2 = await client.query(
-      `INSERT INTO users (email, password, role) VALUES ($1, $2, $3) RETURNING id;`,
-      ['sonam@gmail.com', hashedPassword, 'PATIENT'],
-    );
-    const pat2Id = patRes2.rows[0].id;
-
-    // Insert Patient Profile 2
-    await client.query(
-      `INSERT INTO patient_profiles ("userId", "fullName", age, gender, "contactDetails", "basicHealthInfo") 
-       VALUES ($1, $2, $3, $4, $5, $6);`,
-      [
-        pat2Id,
-        'Sonam Patil',
-        25,
-        'Female',
-        '9988776655',
-        'Mild asthma. Uses inhaler when needed.',
-      ],
-    );
-
     console.log('\n======================================================');
     console.log('✅ SAMPLE DATA POPULATED SUCCESSFULLY!');
-    console.log('   - 2 Doctor Accounts + Profiles');
-    console.log('   - 2 Patient Accounts + Profiles');
+    console.log('   - Doctor & Patient Accounts + Profiles');
+    console.log('   - Recurring Availability Slots (Monday & Tuesday)');
+    console.log('   - Custom Date Availability Override (2026-06-15)');
     console.log('======================================================\n');
   } catch (error) {
     console.error('❌ Error seeding database:', error.message);
