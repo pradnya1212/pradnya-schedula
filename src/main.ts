@@ -1,8 +1,12 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
+import { ensureDatabaseExists } from './config/database-init';
 
 async function bootstrap() {
+  // Automatically create PostgreSQL database if it does not exist
+  await ensureDatabaseExists();
+
   const app = await NestFactory.create(AppModule);
 
   app.enableCors();
