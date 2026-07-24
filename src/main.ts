@@ -23,7 +23,6 @@ async function bootstrap() {
 
   const port = process.env.PORT || 3000;
   await app.listen(port);
-  console.log(`🚀 Hospital Management Backend running on http://localhost:${port}`);
-  console.log(`💻 Onboarding Visual Portal available at http://localhost:${port}/app`);
+  console.log(`🚀 Hospital Management Backend running on http://localhost:${port}/api`);
 }
 bootstrap();
