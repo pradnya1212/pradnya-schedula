@@ -21,4 +21,8 @@ export class CreatePatientProfileDto {
   @IsString({ message: 'Basic health information must be a text string' })
   @IsOptional()
   basicHealthInfo?: string;
+
+  @IsString({ message: 'Health information must be a text string' })
+  @IsOptional()
+  healthInformation?: string;
 }

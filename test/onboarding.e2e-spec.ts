@@ -19,6 +19,7 @@ describe('Doctor & Patient Onboarding (E2E)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    app.setGlobalPrefix('api');
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
@@ -38,9 +39,9 @@ describe('Doctor & Patient Onboarding (E2E)', () => {
   });
 
   describe('1. Authentication & Signup', () => {
-    it('POST /auth/signup - Register DOCTOR user', async () => {
+    it('POST /api/auth/signup - Register DOCTOR user', async () => {
       const res = await request(app.getHttpServer())
-        .post('/auth/signup')
+        .post('/api/auth/signup')
         .send({
           email: doctorEmail,
           password: 'Password123!',
@@ -53,9 +54,9 @@ describe('Doctor & Patient Onboarding (E2E)', () => {
       doctorToken = res.body.accessToken;
     });
 
-    it('POST /auth/signup - Register PATIENT user', async () => {
+    it('POST /api/auth/signup - Register PATIENT user', async () => {
       const res = await request(app.getHttpServer())
-        .post('/auth/signup')
+        .post('/api/auth/signup')
         .send({
           email: patientEmail,
           password: 'Password123!',
@@ -68,9 +69,9 @@ describe('Doctor & Patient Onboarding (E2E)', () => {
       patientToken = res.body.accessToken;
     });
 
-    it('GET /auth/me - Fetch user details with linked profile relations', async () => {
+    it('GET /api/auth/me - Fetch user details with linked profile relations', async () => {
       const res = await request(app.getHttpServer())
-        .get('/auth/me')
+        .get('/api/auth/me')
         .set('Authorization', `Bearer ${doctorToken}`)
         .expect(200);
 
@@ -82,18 +83,18 @@ describe('Doctor & Patient Onboarding (E2E)', () => {
   });
 
   describe('2. Doctor Profile APIs', () => {
-    it('GET /doctor/profile - Should return 404 if profile not yet created', async () => {
+    it('GET /api/doctor/profile - Should return 404 if profile not yet created', async () => {
       const res = await request(app.getHttpServer())
-        .get('/doctor/profile')
+        .get('/api/doctor/profile')
         .set('Authorization', `Bearer ${doctorToken}`)
         .expect(404);
 
       expect(res.body.message).toContain('Doctor profile not found');
     });
 
-    it('POST /doctor/profile - Create Doctor Profile successfully', async () => {
+    it('POST /api/doctor/profile - Create Doctor Profile successfully', async () => {
       const res = await request(app.getHttpServer())
-        .post('/doctor/profile')
+        .post('/api/doctor/profile')
         .set('Authorization', `Bearer ${doctorToken}`)
         .send({
           fullName: 'Dr. Gregory House',
@@ -108,9 +109,9 @@ describe('Doctor & Patient Onboarding (E2E)', () => {
       expect(res.body.specialization).toBe('Diagnostic Medicine');
     });
 
-    it('POST /doctor/profile - Prevent duplicate onboarding (409 Conflict)', async () => {
+    it('POST /api/doctor/profile - Prevent duplicate onboarding (409 Conflict)', async () => {
       const res = await request(app.getHttpServer())
-        .post('/doctor/profile')
+        .post('/api/doctor/profile')
         .set('Authorization', `Bearer ${doctorToken}`)
         .send({
           fullName: 'Dr. Gregory House Duplicate',
@@ -124,9 +125,9 @@ describe('Doctor & Patient Onboarding (E2E)', () => {
       expect(res.body.message).toContain('already exists');
     });
 
-    it('GET /doctor/profile - Fetch created Doctor Profile', async () => {
+    it('GET /api/doctor/profile - Fetch created Doctor Profile', async () => {
       const res = await request(app.getHttpServer())
-        .get('/doctor/profile')
+        .get('/api/doctor/profile')
         .set('Authorization', `Bearer ${doctorToken}`)
         .expect(200);
 
@@ -134,9 +135,9 @@ describe('Doctor & Patient Onboarding (E2E)', () => {
       expect(res.body.experience).toBe(20);
     });
 
-    it('PATCH /doctor/profile - Update Doctor Profile fields', async () => {
+    it('PATCH /api/doctor/profile - Update Doctor Profile fields', async () => {
       const res = await request(app.getHttpServer())
-        .patch('/doctor/profile')
+        .patch('/api/doctor/profile')
         .set('Authorization', `Bearer ${doctorToken}`)
         .send({
           experience: 21,
@@ -150,18 +151,18 @@ describe('Doctor & Patient Onboarding (E2E)', () => {
   });
 
   describe('3. Patient Profile APIs', () => {
-    it('GET /patient/profile - Should return 404 if profile not yet created', async () => {
+    it('GET /api/patient/profile - Should return 404 if profile not yet created', async () => {
       const res = await request(app.getHttpServer())
-        .get('/patient/profile')
+        .get('/api/patient/profile')
         .set('Authorization', `Bearer ${patientToken}`)
         .expect(404);
 
       expect(res.body.message).toContain('Patient profile not found');
     });
 
-    it('POST /patient/profile - Create Patient Profile successfully', async () => {
+    it('POST /api/patient/profile - Create Patient Profile successfully', async () => {
       const res = await request(app.getHttpServer())
-        .post('/patient/profile')
+        .post('/api/patient/profile')
         .set('Authorization', `Bearer ${patientToken}`)
         .send({
           fullName: 'John Doe',
@@ -176,9 +177,9 @@ describe('Doctor & Patient Onboarding (E2E)', () => {
       expect(res.body.age).toBe(32);
     });
 
-    it('POST /patient/profile - Prevent duplicate onboarding (409 Conflict)', async () => {
+    it('POST /api/patient/profile - Prevent duplicate onboarding (409 Conflict)', async () => {
       const res = await request(app.getHttpServer())
-        .post('/patient/profile')
+        .post('/api/patient/profile')
         .set('Authorization', `Bearer ${patientToken}`)
         .send({
           fullName: 'John Doe Duplicate',
@@ -191,9 +192,9 @@ describe('Doctor & Patient Onboarding (E2E)', () => {
       expect(res.body.message).toContain('already exists');
     });
 
-    it('GET /patient/profile - Fetch created Patient Profile', async () => {
+    it('GET /api/patient/profile - Fetch created Patient Profile', async () => {
       const res = await request(app.getHttpServer())
-        .get('/patient/profile')
+        .get('/api/patient/profile')
         .set('Authorization', `Bearer ${patientToken}`)
         .expect(200);
 
@@ -201,9 +202,9 @@ describe('Doctor & Patient Onboarding (E2E)', () => {
       expect(res.body.contactDetails).toContain('john@example.com');
     });
 
-    it('PATCH /patient/profile - Update Patient Profile fields', async () => {
+    it('PATCH /api/patient/profile - Update Patient Profile fields', async () => {
       const res = await request(app.getHttpServer())
-        .patch('/patient/profile')
+        .patch('/api/patient/profile')
         .set('Authorization', `Bearer ${patientToken}`)
         .send({
           age: 33,
@@ -217,18 +218,18 @@ describe('Doctor & Patient Onboarding (E2E)', () => {
   });
 
   describe('4. Role Protection & Authorization Enforcement', () => {
-    it('GET /doctor/profile - Patient role should be denied (403 Forbidden)', async () => {
+    it('GET /api/doctor/profile - Patient role should be denied (403 Forbidden)', async () => {
       const res = await request(app.getHttpServer())
-        .get('/doctor/profile')
+        .get('/api/doctor/profile')
         .set('Authorization', `Bearer ${patientToken}`)
         .expect(403);
 
       expect(res.body.message).toContain('Access denied');
     });
 
-    it('POST /doctor/profile - Patient role creating Doctor profile should be denied (403 Forbidden)', async () => {
+    it('POST /api/doctor/profile - Patient role creating Doctor profile should be denied (403 Forbidden)', async () => {
       await request(app.getHttpServer())
-        .post('/doctor/profile')
+        .post('/api/doctor/profile')
         .set('Authorization', `Bearer ${patientToken}`)
         .send({
           fullName: 'Fake Doctor',
@@ -240,18 +241,18 @@ describe('Doctor & Patient Onboarding (E2E)', () => {
         .expect(403);
     });
 
-    it('GET /patient/profile - Doctor role should be denied (403 Forbidden)', async () => {
+    it('GET /api/patient/profile - Doctor role should be denied (403 Forbidden)', async () => {
       const res = await request(app.getHttpServer())
-        .get('/patient/profile')
+        .get('/api/patient/profile')
         .set('Authorization', `Bearer ${doctorToken}`)
         .expect(403);
 
       expect(res.body.message).toContain('Access denied');
     });
 
-    it('POST /patient/profile - Doctor role creating Patient profile should be denied (403 Forbidden)', async () => {
+    it('POST /api/patient/profile - Doctor role creating Patient profile should be denied (403 Forbidden)', async () => {
       await request(app.getHttpServer())
-        .post('/patient/profile')
+        .post('/api/patient/profile')
         .set('Authorization', `Bearer ${doctorToken}`)
         .send({
           fullName: 'Doctor as Patient',
@@ -262,15 +263,15 @@ describe('Doctor & Patient Onboarding (E2E)', () => {
         .expect(403);
     });
 
-    it('GET /doctor/profile - Missing Bearer Token should return 401 Unauthorized', async () => {
+    it('GET /api/doctor/profile - Missing Bearer Token should return 401 Unauthorized', async () => {
       await request(app.getHttpServer())
-        .get('/doctor/profile')
+        .get('/api/doctor/profile')
         .expect(401);
     });
 
-    it('POST /doctor/profile - Validation error for missing required fields (400 Bad Request)', async () => {
+    it('POST /api/doctor/profile - Validation error for missing required fields (400 Bad Request)', async () => {
       await request(app.getHttpServer())
-        .post('/doctor/profile')
+        .post('/api/doctor/profile')
         .set('Authorization', `Bearer ${doctorToken}`)
         .send({
           fullName: 'Incomplete Doctor',

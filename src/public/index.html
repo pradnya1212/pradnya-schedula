@@ -446,7 +446,7 @@
       const role = document.getElementById('authRole').value;
 
       try {
-        const res = await fetch('/auth/signup', {
+        const res = await fetch('/api/auth/signup', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password, role })
@@ -467,7 +467,7 @@
       const password = document.getElementById('authPassword').value;
 
       try {
-        const res = await fetch('/auth/login', {
+        const res = await fetch('/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password })
@@ -486,7 +486,7 @@
     async function handleGetMe() {
       if (!activeToken) return alert('Please signup or login first!');
       try {
-        const res = await fetch('/auth/me', {
+        const res = await fetch('/api/auth/me', {
           method: 'GET',
           headers: { 'Authorization': `Bearer ${activeToken}` }
         });
@@ -500,7 +500,7 @@
     async function submitCreateProfile() {
       if (!activeToken) return alert('Please signup or login first to get a token!');
 
-      const endpoint = currentRole === 'DOCTOR' ? '/doctor/profile' : '/patient/profile';
+      const endpoint = currentRole === 'DOCTOR' ? '/api/doctor/profile' : '/api/patient/profile';
       let payload = {};
 
       if (currentRole === 'DOCTOR') {
@@ -539,7 +539,7 @@
 
     async function submitGetProfile() {
       if (!activeToken) return alert('Please signup or login first!');
-      const endpoint = currentRole === 'DOCTOR' ? '/doctor/profile' : '/patient/profile';
+      const endpoint = currentRole === 'DOCTOR' ? '/api/doctor/profile' : '/api/patient/profile';
 
       try {
         const res = await fetch(endpoint, {
@@ -555,7 +555,7 @@
 
     async function submitUpdateProfile() {
       if (!activeToken) return alert('Please signup or login first!');
-      const endpoint = currentRole === 'DOCTOR' ? '/doctor/profile' : '/patient/profile';
+      const endpoint = currentRole === 'DOCTOR' ? '/api/doctor/profile' : '/api/patient/profile';
       let payload = {};
 
       if (currentRole === 'DOCTOR') {
@@ -588,7 +588,7 @@
 
     async function testCrossRoleAttack() {
       if (!activeToken) return alert('Please login as a user first!');
-      const wrongEndpoint = currentRole === 'DOCTOR' ? '/patient/profile' : '/doctor/profile';
+      const wrongEndpoint = currentRole === 'DOCTOR' ? '/api/patient/profile' : '/api/doctor/profile';
 
       try {
         const res = await fetch(wrongEndpoint, {

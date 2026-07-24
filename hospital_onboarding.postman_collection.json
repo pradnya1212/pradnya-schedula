@@ -232,7 +232,7 @@
     }
   ],
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
     { "key": "doctorToken", "value": "" },
     { "key": "patientToken", "value": "" }
   ]

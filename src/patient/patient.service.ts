@@ -27,9 +27,15 @@ export class PatientService {
       );
     }
 
+    const healthInfo = createDto.basicHealthInfo || createDto.healthInformation;
+
     const profile = this.patientProfileRepository.create({
       userId,
-      ...createDto,
+      fullName: createDto.fullName,
+      age: createDto.age,
+      gender: createDto.gender,
+      contactDetails: createDto.contactDetails,
+      basicHealthInfo: healthInfo,
     });
 
     return await this.patientProfileRepository.save(profile);
@@ -47,7 +53,6 @@ export class PatientService {
       );
     }
 
-    // Exclude password from populated user relation
     if (profile.user) {
       delete profile.user.password;
     }
@@ -66,8 +71,13 @@ export class PatientService {
       );
     }
 
-    // Prevent updating restricted fields (id, userId)
-    Object.assign(profile, updateDto);
+    if (updateDto.fullName !== undefined) profile.fullName = updateDto.fullName;
+    if (updateDto.age !== undefined) profile.age = updateDto.age;
+    if (updateDto.gender !== undefined) profile.gender = updateDto.gender;
+    if (updateDto.contactDetails !== undefined) profile.contactDetails = updateDto.contactDetails;
+    
+    const healthInfo = updateDto.basicHealthInfo || updateDto.healthInformation;
+    if (healthInfo !== undefined) profile.basicHealthInfo = healthInfo;
 
     return await this.patientProfileRepository.save(profile);
   }
