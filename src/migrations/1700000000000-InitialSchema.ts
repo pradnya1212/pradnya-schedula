@@ -4,15 +4,12 @@ export class InitialSchema1700000000000 implements MigrationInterface {
   name = 'InitialSchema1700000000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    // Enable UUID extension in PostgreSQL
     await queryRunner.query(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`);
 
-    // Ensure clean fresh schema by dropping legacy tables if they exist
     await queryRunner.query(`DROP TABLE IF EXISTS "patient_profiles" CASCADE;`);
     await queryRunner.query(`DROP TABLE IF EXISTS "doctor_profiles" CASCADE;`);
     await queryRunner.query(`DROP TABLE IF EXISTS "users" CASCADE;`);
 
-    // Create users table
     await queryRunner.query(`
       CREATE TABLE "users" (
         "id" uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -24,7 +21,6 @@ export class InitialSchema1700000000000 implements MigrationInterface {
       );
     `);
 
-    // Create separate doctor_profiles table
     await queryRunner.query(`
       CREATE TABLE "doctor_profiles" (
         "id" uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -40,7 +36,6 @@ export class InitialSchema1700000000000 implements MigrationInterface {
       );
     `);
 
-    // Create separate patient_profiles table
     await queryRunner.query(`
       CREATE TABLE "patient_profiles" (
         "id" uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
