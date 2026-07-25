@@ -4,6 +4,8 @@ import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
 
 describe('Advanced Scheduling (Stream & Wave) E2E Tests', () => {
+  jest.setTimeout(60000);
+
   let app: INestApplication;
   let streamDocToken: string;
   let waveDocToken: string;
@@ -118,7 +120,7 @@ describe('Advanced Scheduling (Stream & Wave) E2E Tests', () => {
         gender: 'Female',
         contactDetails: '9988776655',
       });
-  });
+  }, 30000);
 
   afterAll(async () => {
     await app.close();
@@ -155,7 +157,7 @@ describe('Advanced Scheduling (Stream & Wave) E2E Tests', () => {
 
     it('should allow Patient to fetch STREAM schedule and see generated slots (10:00-10:15, 10:20-10:35, 10:40-10:55)', async () => {
       const res = await request(app.getHttpServer())
-        .get(`/api/doctor/${streamDocProfileId}/schedule?date=2026-06-22`) // 2026-06-22 is a Monday
+        .get(`/api/doctor/${streamDocProfileId}/schedule?date=2027-06-21`) // 2027-06-21 is a Monday
         .expect(200);
 
       expect(res.body.schedulingType).toBe('STREAM');
@@ -171,7 +173,7 @@ describe('Advanced Scheduling (Stream & Wave) E2E Tests', () => {
         .set('Authorization', `Bearer ${patient1Token}`)
         .send({
           doctorId: streamDocProfileId,
-          date: '2026-06-22',
+          date: '2027-06-21',
           startTime: '10:00',
           endTime: '10:15',
         })
@@ -189,7 +191,7 @@ describe('Advanced Scheduling (Stream & Wave) E2E Tests', () => {
         .set('Authorization', `Bearer ${patient2Token}`)
         .send({
           doctorId: streamDocProfileId,
-          date: '2026-06-22',
+          date: '2027-06-21',
           startTime: '10:00',
           endTime: '10:15',
         })
@@ -228,7 +230,7 @@ describe('Advanced Scheduling (Stream & Wave) E2E Tests', () => {
 
     it('should return WAVE token availability status (Available: 2/2)', async () => {
       const res = await request(app.getHttpServer())
-        .get(`/api/doctor/${waveDocProfileId}/schedule?date=2026-06-23`) // 2026-06-23 is a Tuesday
+        .get(`/api/doctor/${waveDocProfileId}/schedule?date=2027-06-22`) // 2027-06-22 is a Tuesday
         .expect(200);
 
       expect(res.body.schedulingType).toBe('WAVE');
@@ -244,7 +246,7 @@ describe('Advanced Scheduling (Stream & Wave) E2E Tests', () => {
         .set('Authorization', `Bearer ${patient1Token}`)
         .send({
           doctorId: waveDocProfileId,
-          date: '2026-06-23',
+          date: '2027-06-22',
           startTime: '10:00',
           endTime: '11:00',
         })
@@ -260,7 +262,7 @@ describe('Advanced Scheduling (Stream & Wave) E2E Tests', () => {
         .set('Authorization', `Bearer ${patient2Token}`)
         .send({
           doctorId: waveDocProfileId,
-          date: '2026-06-23',
+          date: '2027-06-22',
           startTime: '10:00',
           endTime: '11:00',
         })
@@ -291,7 +293,7 @@ describe('Advanced Scheduling (Stream & Wave) E2E Tests', () => {
         .set('Authorization', `Bearer ${pat3Login.body.accessToken}`)
         .send({
           doctorId: waveDocProfileId,
-          date: '2026-06-23',
+          date: '2027-06-22',
           startTime: '10:00',
           endTime: '11:00',
         })

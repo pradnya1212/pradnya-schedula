@@ -84,15 +84,39 @@ export class DoctorService {
     return config;
   }
 
-  async getScheduleConfig(userId: string): Promise<DoctorScheduleConfig> {
+  private formatScheduleConfigResponse(config: DoctorScheduleConfig) {
+    if (config.schedulingType === SchedulingType.STREAM) {
+      return {
+        id: config.id,
+        doctorId: config.doctorId,
+        schedulingType: SchedulingType.STREAM,
+        slotDuration: config.slotDuration,
+        bufferTime: config.bufferTime,
+        createdAt: config.createdAt,
+        updatedAt: config.updatedAt,
+      };
+    } else {
+      return {
+        id: config.id,
+        doctorId: config.doctorId,
+        schedulingType: SchedulingType.WAVE,
+        maxCapacity: config.maxCapacity,
+        createdAt: config.createdAt,
+        updatedAt: config.updatedAt,
+      };
+    }
+  }
+
+  async getScheduleConfig(userId: string) {
     const doctor = await this.getProfile(userId);
-    return this.getScheduleConfigByDoctorId(doctor.id);
+    const config = await this.getScheduleConfigByDoctorId(doctor.id);
+    return this.formatScheduleConfigResponse(config);
   }
 
   async updateScheduleConfig(
     userId: string,
     dto: UpdateScheduleConfigDto,
-  ): Promise<DoctorScheduleConfig> {
+  ) {
     const doctor = await this.getProfile(userId);
     let config = await this.getScheduleConfigByDoctorId(doctor.id);
 
@@ -101,7 +125,8 @@ export class DoctorService {
     if (dto.bufferTime !== undefined) config.bufferTime = dto.bufferTime;
     if (dto.maxCapacity !== undefined) config.maxCapacity = dto.maxCapacity;
 
-    return this.configRepo.save(config);
+    const saved = await this.configRepo.save(config);
+    return this.formatScheduleConfigResponse(saved);
   }
 
   // --- Helper Methods ---
