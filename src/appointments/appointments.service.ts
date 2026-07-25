@@ -133,6 +133,12 @@ export class AppointmentsService {
       throw new NotFoundException('Doctor not found');
     }
 
+    // Past date validation
+    const todayStr = new Date().toISOString().split('T')[0];
+    if (dto.date < todayStr) {
+      throw new BadRequestException('Cannot book appointment for a past date');
+    }
+
     const config = await this.doctorService.getScheduleConfigByDoctorId(dto.doctorId);
 
     if (config.schedulingType === SchedulingType.STREAM) {
