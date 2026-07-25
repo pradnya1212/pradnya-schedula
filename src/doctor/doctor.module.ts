@@ -5,6 +5,7 @@ import { DoctorController } from './doctor.controller';
 import { DoctorProfile } from './entities/doctor-profile.entity';
 import { RecurringAvailability } from './entities/recurring-availability.entity';
 import { CustomAvailability } from './entities/custom-availability.entity';
+import { DoctorScheduleConfig } from './entities/doctor-schedule-config.entity';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { CustomAvailability } from './entities/custom-availability.entity';
       DoctorProfile,
       RecurringAvailability,
       CustomAvailability,
+      DoctorScheduleConfig,
     ]),
   ],
   controllers: [DoctorController],

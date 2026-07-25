@@ -4,8 +4,11 @@ import { DoctorProfile } from '../doctor/entities/doctor-profile.entity';
 import { PatientProfile } from '../patient/entities/patient-profile.entity';
 import { RecurringAvailability } from '../doctor/entities/recurring-availability.entity';
 import { CustomAvailability } from '../doctor/entities/custom-availability.entity';
+import { DoctorScheduleConfig } from '../doctor/entities/doctor-schedule-config.entity';
+import { Appointment } from '../appointments/entities/appointment.entity';
 import { InitialSchema1700000000000 } from '../migrations/1700000000000-InitialSchema';
 import { DoctorAvailabilitySchema1700000000002 } from '../migrations/1700000000002-DoctorAvailabilitySchema';
+import { AdvancedSchedulingSchema1700000000003 } from '../migrations/1700000000003-AdvancedSchedulingSchema';
 
 export const typeOrmConfigOptions: DataSourceOptions = {
   type: 'postgres',
@@ -20,8 +23,14 @@ export const typeOrmConfigOptions: DataSourceOptions = {
     PatientProfile,
     RecurringAvailability,
     CustomAvailability,
+    DoctorScheduleConfig,
+    Appointment,
   ],
-  migrations: [InitialSchema1700000000000, DoctorAvailabilitySchema1700000000002],
+  migrations: [
+    InitialSchema1700000000000,
+    DoctorAvailabilitySchema1700000000002,
+    AdvancedSchedulingSchema1700000000003,
+  ],
   synchronize: false, // MANDATORY requirement: synchronize set to false
   migrationsRun: true,
   logging: false,

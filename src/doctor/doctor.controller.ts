@@ -15,6 +15,7 @@ import { UpdateDoctorProfileDto } from './dto/update-doctor-profile.dto';
 import { CreateRecurringAvailabilityDto } from './dto/create-recurring-availability.dto';
 import { UpdateRecurringAvailabilityDto } from './dto/update-recurring-availability.dto';
 import { CreateCustomAvailabilityDto } from './dto/create-custom-availability.dto';
+import { UpdateScheduleConfigDto } from './dto/update-schedule-config.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -48,6 +49,21 @@ export class DoctorController {
     @Body() dto: UpdateDoctorProfileDto,
   ) {
     return this.doctorService.updateProfile(userId, dto);
+  }
+
+  // --- Doctor Schedule Configuration Endpoints (STREAM vs WAVE) ---
+
+  @Get('schedule-config')
+  async getScheduleConfig(@CurrentUser('userId') userId: string) {
+    return this.doctorService.getScheduleConfig(userId);
+  }
+
+  @Post('schedule-config')
+  async updateScheduleConfig(
+    @CurrentUser('userId') userId: string,
+    @Body() dto: UpdateScheduleConfigDto,
+  ) {
+    return this.doctorService.updateScheduleConfig(userId, dto);
   }
 
   // --- Doctor Availability Endpoints ---

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Schedula Hospital Management API Collection",
-    "description": "Postman & Hoppscotch collection for Auth, Onboarding, and Doctor Availability (Recurring + Custom Override)",
+    "description": "Postman & Hoppscotch collection for Auth, Onboarding, Doctor Availability, and Advanced Scheduling (Stream & Wave)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -24,9 +24,7 @@
           "name": "Doctor Signup",
           "request": {
             "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"doctor.rahul@gmail.com\",\n  \"password\": \"Password@123\",\n  \"role\": \"DOCTOR\"\n}"
@@ -38,9 +36,7 @@
           "name": "Patient Signup",
           "request": {
             "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"patient.sonam@gmail.com\",\n  \"password\": \"Password@123\",\n  \"role\": \"PATIENT\"\n}"
@@ -49,36 +45,24 @@
           }
         },
         {
-          "name": "Doctor Login",
+          "name": "Login",
           "request": {
             "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"doctor.rahul@gmail.com\",\n  \"password\": \"Password@123\"\n}"
             },
             "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
           }
-        },
-        {
-          "name": "Get User Info (/me)",
-          "request": {
-            "method": "GET",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
-            ],
-            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth", "me"] }
-          }
         }
       ]
     },
     {
-      "name": "2. Doctor Profile",
+      "name": "2. Advanced Doctor Scheduling (Stream & Wave)",
       "item": [
         {
-          "name": "Create Doctor Profile",
+          "name": "Doctor Set Schedule Config (STREAM Mode)",
           "request": {
             "method": "POST",
             "header": [
@@ -87,28 +71,13 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Dr. Rahul Sharma\",\n  \"specialization\": \"Cardiologist\",\n  \"experience\": 12,\n  \"qualification\": \"MBBS MD DM\",\n  \"profileDetails\": \"Senior Heart Specialist with 12+ years experience in interventional cardiology.\"\n}"
+              "raw": "{\n  \"schedulingType\": \"STREAM\",\n  \"slotDuration\": 15,\n  \"bufferTime\": 5\n}"
             },
-            "url": { "raw": "{{baseUrl}}/doctor/profile", "host": ["{{baseUrl}}"], "path": ["doctor", "profile"] }
+            "url": { "raw": "{{baseUrl}}/doctor/schedule-config", "host": ["{{baseUrl}}"], "path": ["doctor", "schedule-config"] }
           }
         },
         {
-          "name": "Get Doctor Profile",
-          "request": {
-            "method": "GET",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
-            ],
-            "url": { "raw": "{{baseUrl}}/doctor/profile", "host": ["{{baseUrl}}"], "path": ["doctor", "profile"] }
-          }
-        }
-      ]
-    },
-    {
-      "name": "3. Doctor Availability (Recurring & Custom Override)",
-      "item": [
-        {
-          "name": "Create Recurring Availability (Monday 10:00 - 13:00)",
+          "name": "Doctor Set Schedule Config (WAVE Mode)",
           "request": {
             "method": "POST",
             "header": [
@@ -117,48 +86,20 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"dayOfWeek\": \"MONDAY\",\n  \"startTime\": \"10:00\",\n  \"endTime\": \"13:00\",\n  \"isAvailable\": true\n}"
+              "raw": "{\n  \"schedulingType\": \"WAVE\",\n  \"maxCapacity\": 5\n}"
             },
-            "url": { "raw": "{{baseUrl}}/doctor/availability", "host": ["{{baseUrl}}"], "path": ["doctor", "availability"] }
+            "url": { "raw": "{{baseUrl}}/doctor/schedule-config", "host": ["{{baseUrl}}"], "path": ["doctor", "schedule-config"] }
           }
         },
         {
-          "name": "Get All Recurring Availability Slots",
+          "name": "Patient View Doctor Schedule (Slots/Tokens for Date)",
           "request": {
             "method": "GET",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
-            ],
-            "url": { "raw": "{{baseUrl}}/doctor/availability", "host": ["{{baseUrl}}"], "path": ["doctor", "availability"] }
+            "url": { "raw": "{{baseUrl}}/doctor/:doctorId/schedule?date=2026-06-15", "host": ["{{baseUrl}}"], "path": ["doctor", ":doctorId", "schedule"], "query": [{ "key": "date", "value": "2026-06-15" }] }
           }
         },
         {
-          "name": "Update Recurring Availability Slot",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"startTime\": \"09:00\",\n  \"endTime\": \"12:00\"\n}"
-            },
-            "url": { "raw": "{{baseUrl}}/doctor/availability/:id", "host": ["{{baseUrl}}"], "path": ["doctor", "availability", ":id"] }
-          }
-        },
-        {
-          "name": "Delete Recurring Availability Slot",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
-            ],
-            "url": { "raw": "{{baseUrl}}/doctor/availability/:id", "host": ["{{baseUrl}}"], "path": ["doctor", "availability", ":id"] }
-          }
-        },
-        {
-          "name": "Create Custom Date Override (2026-06-15 14:00 - 16:00)",
+          "name": "Patient Book Appointment (STREAM / WAVE)",
           "request": {
             "method": "POST",
             "header": [
@@ -167,19 +108,19 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"date\": \"2026-06-15\",\n  \"startTime\": \"14:00\",\n  \"endTime\": \"16:00\",\n  \"isAvailable\": true,\n  \"reason\": \"Special Afternoon Clinic\"\n}"
+              "raw": "{\n  \"doctorId\": \"YOUR_DOCTOR_ID\",\n  \"date\": \"2026-06-15\",\n  \"startTime\": \"10:00\",\n  \"endTime\": \"10:15\"\n}"
             },
-            "url": { "raw": "{{baseUrl}}/doctor/availability/override", "host": ["{{baseUrl}}"], "path": ["doctor", "availability", "override"] }
+            "url": { "raw": "{{baseUrl}}/appointments/book", "host": ["{{baseUrl}}"], "path": ["appointments", "book"] }
           }
         },
         {
-          "name": "Get Availability for Date (e.g. 2026-06-15)",
+          "name": "Patient Fetch Booked Appointments",
           "request": {
             "method": "GET",
             "header": [
               { "key": "Authorization", "value": "Bearer {{accessToken}}" }
             ],
-            "url": { "raw": "{{baseUrl}}/doctor/availability/date?date=2026-06-15", "host": ["{{baseUrl}}"], "path": ["doctor", "availability", "date"], "query": [{ "key": "date", "value": "2026-06-15" }] }
+            "url": { "raw": "{{baseUrl}}/patient/appointments", "host": ["{{baseUrl}}"], "path": ["patient", "appointments"] }
           }
         }
       ]

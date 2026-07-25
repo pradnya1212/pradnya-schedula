@@ -9,12 +9,15 @@ import { Repository } from 'typeorm';
 import { DoctorProfile } from './entities/doctor-profile.entity';
 import { RecurringAvailability } from './entities/recurring-availability.entity';
 import { CustomAvailability } from './entities/custom-availability.entity';
+import { DoctorScheduleConfig } from './entities/doctor-schedule-config.entity';
 import { CreateDoctorProfileDto } from './dto/create-doctor-profile.dto';
 import { UpdateDoctorProfileDto } from './dto/update-doctor-profile.dto';
 import { CreateRecurringAvailabilityDto } from './dto/create-recurring-availability.dto';
 import { UpdateRecurringAvailabilityDto } from './dto/update-recurring-availability.dto';
 import { CreateCustomAvailabilityDto } from './dto/create-custom-availability.dto';
+import { UpdateScheduleConfigDto } from './dto/update-schedule-config.dto';
 import { DayOfWeek } from './enums/day-of-week.enum';
+import { SchedulingType } from './enums/scheduling-type.enum';
 
 @Injectable()
 export class DoctorService {
@@ -25,6 +28,8 @@ export class DoctorService {
     private readonly recurringRepo: Repository<RecurringAvailability>,
     @InjectRepository(CustomAvailability)
     private readonly customRepo: Repository<CustomAvailability>,
+    @InjectRepository(DoctorScheduleConfig)
+    private readonly configRepo: Repository<DoctorScheduleConfig>,
   ) {}
 
   // --- Doctor Profile CRUD ---
@@ -40,7 +45,12 @@ export class DoctorService {
       ...dto,
     });
 
-    return this.doctorRepository.save(profile);
+    const savedProfile = await this.doctorRepository.save(profile);
+
+    // Initialize default schedule configuration for Doctor
+    await this.getScheduleConfigByDoctorId(savedProfile.id);
+
+    return savedProfile;
   }
 
   async getProfile(userId: string): Promise<DoctorProfile> {
@@ -57,11 +67,54 @@ export class DoctorService {
     return this.doctorRepository.save(profile);
   }
 
+  // --- Doctor Schedule Config Management ---
+
+  async getScheduleConfigByDoctorId(doctorId: string): Promise<DoctorScheduleConfig> {
+    let config = await this.configRepo.findOne({ where: { doctorId } });
+    if (!config) {
+      config = this.configRepo.create({
+        doctorId,
+        schedulingType: SchedulingType.STREAM,
+        slotDuration: 15,
+        bufferTime: 0,
+        maxCapacity: 5,
+      });
+      config = await this.configRepo.save(config);
+    }
+    return config;
+  }
+
+  async getScheduleConfig(userId: string): Promise<DoctorScheduleConfig> {
+    const doctor = await this.getProfile(userId);
+    return this.getScheduleConfigByDoctorId(doctor.id);
+  }
+
+  async updateScheduleConfig(
+    userId: string,
+    dto: UpdateScheduleConfigDto,
+  ): Promise<DoctorScheduleConfig> {
+    const doctor = await this.getProfile(userId);
+    let config = await this.getScheduleConfigByDoctorId(doctor.id);
+
+    if (dto.schedulingType) config.schedulingType = dto.schedulingType;
+    if (dto.slotDuration !== undefined) config.slotDuration = dto.slotDuration;
+    if (dto.bufferTime !== undefined) config.bufferTime = dto.bufferTime;
+    if (dto.maxCapacity !== undefined) config.maxCapacity = dto.maxCapacity;
+
+    return this.configRepo.save(config);
+  }
+
   // --- Helper Methods ---
 
   private timeToMinutes(timeStr: string): number {
     const [hours, minutes] = timeStr.split(':').map(Number);
     return hours * 60 + minutes;
+  }
+
+  private minutesToTime(totalMinutes: number): string {
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
   }
 
   private validateTimeRange(startTime: string, endTime: string): void {
@@ -103,10 +156,8 @@ export class DoctorService {
     dto: CreateRecurringAvailabilityDto,
   ): Promise<RecurringAvailability> {
     const doctor = await this.getProfile(userId);
-
     this.validateTimeRange(dto.startTime, dto.endTime);
 
-    // Check existing recurring slots for this doctor on the specified day
     const existingSlots = await this.recurringRepo.find({
       where: { doctorId: doctor.id, dayOfWeek: dto.dayOfWeek },
     });
@@ -187,7 +238,6 @@ export class DoctorService {
   ): Promise<CustomAvailability> {
     const doctor = await this.getProfile(userId);
 
-    // Validate date format (YYYY-MM-DD)
     const dateObj = new Date(dto.date);
     if (isNaN(dateObj.getTime())) {
       throw new BadRequestException('Invalid date format. Expected YYYY-MM-DD');
@@ -234,9 +284,8 @@ export class DoctorService {
       throw new BadRequestException('Valid date query parameter (date=YYYY-MM-DD) is required');
     }
 
-    // Convert date string to DayOfWeek enum
     const dateObj = new Date(dateString);
-    const dayIndex = dateObj.getDay(); // 0 is Sunday, 1 is Monday...
+    const dayIndex = dateObj.getDay();
     const daysMap: DayOfWeek[] = [
       DayOfWeek.SUNDAY,
       DayOfWeek.MONDAY,
@@ -248,7 +297,6 @@ export class DoctorService {
     ];
     const dayOfWeek = daysMap[dayIndex];
 
-    // Check if custom override exists for this date
     const customOverrides = await this.customRepo.find({
       where: { doctorId: doctor.id, date: dateString },
       order: { startTime: 'ASC' },
@@ -263,7 +311,6 @@ export class DoctorService {
       };
     }
 
-    // Fallback to weekly recurring availability for that day
     const recurringSlots = await this.recurringRepo.find({
       where: { doctorId: doctor.id, dayOfWeek },
       order: { startTime: 'ASC' },
