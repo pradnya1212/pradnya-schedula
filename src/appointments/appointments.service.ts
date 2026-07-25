@@ -36,11 +36,15 @@ export class AppointmentsService {
     return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
   }
 
-  async getDoctorSchedule(doctorId: string, dateString: string) {
-    const doctor = await this.doctorRepo.findOne({ where: { id: doctorId } });
+  async getDoctorSchedule(doctorIdInput: string, dateString: string) {
+    const doctor = await this.doctorRepo.findOne({
+      where: [{ id: doctorIdInput }, { userId: doctorIdInput }],
+    });
     if (!doctor) {
       throw new NotFoundException('Doctor not found');
     }
+
+    const doctorId = doctor.id;
 
     if (!dateString || isNaN(new Date(dateString).getTime())) {
       throw new BadRequestException('Valid date query parameter (date=YYYY-MM-DD) is required');
@@ -128,10 +132,14 @@ export class AppointmentsService {
       throw new NotFoundException('Patient profile not found. Please complete patient onboarding first.');
     }
 
-    const doctor = await this.doctorRepo.findOne({ where: { id: dto.doctorId } });
+    const doctor = await this.doctorRepo.findOne({
+      where: [{ id: dto.doctorId }, { userId: dto.doctorId }],
+    });
     if (!doctor) {
       throw new NotFoundException('Doctor not found');
     }
+
+    const doctorId = doctor.id;
 
     // Past date validation
     const todayStr = new Date().toISOString().split('T')[0];
@@ -139,13 +147,13 @@ export class AppointmentsService {
       throw new BadRequestException('Cannot book appointment for a past date');
     }
 
-    const config = await this.doctorService.getScheduleConfigByDoctorId(dto.doctorId);
+    const config = await this.doctorService.getScheduleConfigByDoctorId(doctorId);
 
     if (config.schedulingType === SchedulingType.STREAM) {
       // STREAM Slot Booking
       const existing = await this.appointmentRepo.findOne({
         where: {
-          doctorId: dto.doctorId,
+          doctorId,
           date: dto.date,
           startTime: dto.startTime,
           endTime: dto.endTime,
@@ -158,7 +166,7 @@ export class AppointmentsService {
       }
 
       const appointment = this.appointmentRepo.create({
-        doctorId: dto.doctorId,
+        doctorId,
         patientId: patient.id,
         schedulingType: SchedulingType.STREAM,
         date: dto.date,
@@ -172,7 +180,7 @@ export class AppointmentsService {
       // WAVE Token Booking
       const bookedAppointments = await this.appointmentRepo.find({
         where: {
-          doctorId: dto.doctorId,
+          doctorId,
           date: dto.date,
           status: AppointmentStatus.BOOKED,
         },
@@ -192,7 +200,7 @@ export class AppointmentsService {
       const nextTokenNumber = bookedAppointments.length + 1;
 
       const appointment = this.appointmentRepo.create({
-        doctorId: dto.doctorId,
+        doctorId,
         patientId: patient.id,
         schedulingType: SchedulingType.WAVE,
         date: dto.date,

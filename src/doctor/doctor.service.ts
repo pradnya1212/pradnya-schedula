@@ -69,7 +69,12 @@ export class DoctorService {
 
   // --- Doctor Schedule Config Management ---
 
-  async getScheduleConfigByDoctorId(doctorId: string): Promise<DoctorScheduleConfig> {
+  async getScheduleConfigByDoctorId(doctorIdInput: string): Promise<DoctorScheduleConfig> {
+    let doctor = await this.doctorRepository.findOne({
+      where: [{ id: doctorIdInput }, { userId: doctorIdInput }],
+    });
+    const doctorId = doctor ? doctor.id : doctorIdInput;
+
     let config = await this.configRepo.findOne({ where: { doctorId } });
     if (!config) {
       config = this.configRepo.create({
