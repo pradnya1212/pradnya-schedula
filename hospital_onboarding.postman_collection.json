@@ -1,239 +1,129 @@
 {
   "info": {
-    "_postman_id": "hospital-onboarding-collection-2026",
-    "name": "Hospital Management - Doctor & Patient Onboarding APIs",
-    "description": "Postman Collection for testing Doctor & Patient Onboarding flow, Role-Based Protection, Profile fetch & updates, and edge cases.",
+    "name": "Schedula Hospital Management API Collection",
+    "description": "Postman & Hoppscotch collection for Auth, Onboarding, Doctor Availability, and Advanced Scheduling (Stream & Wave)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
   "item": [
     {
       "name": "1. Authentication",
       "item": [
         {
-          "name": "Signup Doctor",
+          "name": "Doctor Signup",
           "request": {
             "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"doctor.stephen@hospital.com\",\n  \"password\": \"DoctorPass123!\",\n  \"role\": \"DOCTOR\"\n}"
+              "raw": "{\n  \"email\": \"doctor.rahul@gmail.com\",\n  \"password\": \"Password@123\",\n  \"role\": \"DOCTOR\"\n}"
             },
-            "url": {
-              "raw": "{{baseUrl}}/auth/signup",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "signup"]
-            }
+            "url": { "raw": "{{baseUrl}}/auth/signup", "host": ["{{baseUrl}}"], "path": ["auth", "signup"] }
           }
         },
         {
-          "name": "Login Doctor",
+          "name": "Patient Signup",
           "request": {
             "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"doctor.stephen@hospital.com\",\n  \"password\": \"DoctorPass123!\"\n}"
+              "raw": "{\n  \"email\": \"patient.sonam@gmail.com\",\n  \"password\": \"Password@123\",\n  \"role\": \"PATIENT\"\n}"
             },
-            "url": {
-              "raw": "{{baseUrl}}/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "login"]
-            }
+            "url": { "raw": "{{baseUrl}}/auth/signup", "host": ["{{baseUrl}}"], "path": ["auth", "signup"] }
           }
         },
         {
-          "name": "Signup Patient",
+          "name": "Login",
           "request": {
             "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"patient.bob@hospital.com\",\n  \"password\": \"PatientPass123!\",\n  \"role\": \"PATIENT\"\n}"
+              "raw": "{\n  \"email\": \"doctor.rahul@gmail.com\",\n  \"password\": \"Password@123\"\n}"
             },
-            "url": {
-              "raw": "{{baseUrl}}/auth/signup",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "signup"]
-            }
-          }
-        },
-        {
-          "name": "Login Patient",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"patient.bob@hospital.com\",\n  \"password\": \"PatientPass123!\"\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "login"]
-            }
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
           }
         }
       ]
     },
     {
-      "name": "2. Doctor Onboarding APIs",
+      "name": "2. Advanced Doctor Scheduling (Stream & Wave)",
       "item": [
         {
-          "name": "Create Doctor Profile (POST /doctor/profile)",
+          "name": "Doctor Set Schedule Config (STREAM Mode)",
           "request": {
             "method": "POST",
             "header": [
               { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{doctorToken}}" }
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Dr. Stephen Strange\",\n  \"specialization\": \"Neurosurgeon\",\n  \"experience\": 15,\n  \"qualification\": \"MD, PhD\",\n  \"profileDetails\": \"Chief of Neurosurgery specializing in microsurgical operations.\"\n}"
+              "raw": "{\n  \"schedulingType\": \"STREAM\",\n  \"slotDuration\": 15,\n  \"bufferTime\": 5\n}"
             },
-            "url": {
-              "raw": "{{baseUrl}}/doctor/profile",
-              "host": ["{{baseUrl}}"],
-              "path": ["doctor", "profile"]
-            }
+            "url": { "raw": "{{baseUrl}}/doctor/schedule-config", "host": ["{{baseUrl}}"], "path": ["doctor", "schedule-config"] }
           }
         },
         {
-          "name": "Get Doctor Profile (GET /doctor/profile)",
-          "request": {
-            "method": "GET",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{doctorToken}}" }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/doctor/profile",
-              "host": ["{{baseUrl}}"],
-              "path": ["doctor", "profile"]
-            }
-          }
-        },
-        {
-          "name": "Update Doctor Profile (PATCH /doctor/profile)",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{doctorToken}}" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"experience\": 16,\n  \"specialization\": \"Neurosurgeon & Medical Researcher\"\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/doctor/profile",
-              "host": ["{{baseUrl}}"],
-              "path": ["doctor", "profile"]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "3. Patient Onboarding APIs",
-      "item": [
-        {
-          "name": "Create Patient Profile (POST /patient/profile)",
+          "name": "Doctor Set Schedule Config (WAVE Mode)",
           "request": {
             "method": "POST",
             "header": [
               { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{patientToken}}" }
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Bob Vance\",\n  \"age\": 50,\n  \"gender\": \"Male\",\n  \"contactDetails\": \"+1 (555) 019-2831, bob@vancerefrigeration.com\",\n  \"basicHealthInfo\": \"No chronic conditions. Regular exercise.\"\n}"
+              "raw": "{\n  \"schedulingType\": \"WAVE\",\n  \"maxCapacity\": 5\n}"
             },
-            "url": {
-              "raw": "{{baseUrl}}/patient/profile",
-              "host": ["{{baseUrl}}"],
-              "path": ["patient", "path"]
-            }
+            "url": { "raw": "{{baseUrl}}/doctor/schedule-config", "host": ["{{baseUrl}}"], "path": ["doctor", "schedule-config"] }
           }
         },
         {
-          "name": "Get Patient Profile (GET /patient/profile)",
+          "name": "Patient View Doctor Schedule (Slots/Tokens for Date)",
           "request": {
             "method": "GET",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{patientToken}}" }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/patient/profile",
-              "host": ["{{baseUrl}}"],
-              "path": ["patient", "profile"]
-            }
+            "url": { "raw": "{{baseUrl}}/doctor/:doctorId/schedule?date=2026-06-15", "host": ["{{baseUrl}}"], "path": ["doctor", ":doctorId", "schedule"], "query": [{ "key": "date", "value": "2026-06-15" }] }
           }
         },
         {
-          "name": "Update Patient Profile (PATCH /patient/profile)",
+          "name": "Patient Book Appointment (STREAM / WAVE)",
           "request": {
-            "method": "PATCH",
+            "method": "POST",
             "header": [
               { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{patientToken}}" }
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"age\": 51,\n  \"basicHealthInfo\": \"Annual checkup completed, good health.\"\n}"
+              "raw": "{\n  \"doctorId\": \"YOUR_DOCTOR_ID\",\n  \"date\": \"2026-06-15\",\n  \"startTime\": \"10:00\",\n  \"endTime\": \"10:15\"\n}"
             },
-            "url": {
-              "raw": "{{baseUrl}}/patient/profile",
-              "host": ["{{baseUrl}}"],
-              "path": ["patient", "profile"]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "4. Role Protection Security Tests",
-      "item": [
-        {
-          "name": "Doctor accessing Patient Endpoint (Expect 403)",
-          "request": {
-            "method": "GET",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{doctorToken}}" }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/patient/profile",
-              "host": ["{{baseUrl}}"],
-              "path": ["patient", "profile"]
-            }
+            "url": { "raw": "{{baseUrl}}/appointments/book", "host": ["{{baseUrl}}"], "path": ["appointments", "book"] }
           }
         },
         {
-          "name": "Patient accessing Doctor Endpoint (Expect 403)",
+          "name": "Patient Fetch Booked Appointments",
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{patientToken}}" }
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/doctor/profile",
-              "host": ["{{baseUrl}}"],
-              "path": ["doctor", "profile"]
-            }
+            "url": { "raw": "{{baseUrl}}/patient/appointments", "host": ["{{baseUrl}}"], "path": ["patient", "appointments"] }
           }
         }
       ]
     }
-  ],
-  "variable": [
-    { "key": "baseUrl", "value": "http://localhost:3000/api" },
-    { "key": "doctorToken", "value": "" },
-    { "key": "patientToken", "value": "" }
   ]
 }
