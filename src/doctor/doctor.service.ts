@@ -1,74 +1,279 @@
 import {
   Injectable,
-  ConflictException,
   NotFoundException,
+  ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { DoctorProfile } from './entities/doctor-profile.entity';
+import { RecurringAvailability } from './entities/recurring-availability.entity';
+import { CustomAvailability } from './entities/custom-availability.entity';
 import { CreateDoctorProfileDto } from './dto/create-doctor-profile.dto';
 import { UpdateDoctorProfileDto } from './dto/update-doctor-profile.dto';
+import { CreateRecurringAvailabilityDto } from './dto/create-recurring-availability.dto';
+import { UpdateRecurringAvailabilityDto } from './dto/update-recurring-availability.dto';
+import { CreateCustomAvailabilityDto } from './dto/create-custom-availability.dto';
+import { DayOfWeek } from './enums/day-of-week.enum';
 
 @Injectable()
 export class DoctorService {
   constructor(
     @InjectRepository(DoctorProfile)
-    private readonly doctorProfileRepository: Repository<DoctorProfile>,
+    private readonly doctorRepository: Repository<DoctorProfile>,
+    @InjectRepository(RecurringAvailability)
+    private readonly recurringRepo: Repository<RecurringAvailability>,
+    @InjectRepository(CustomAvailability)
+    private readonly customRepo: Repository<CustomAvailability>,
   ) {}
 
-  async createProfile(userId: string, createDto: CreateDoctorProfileDto) {
-    const existingProfile = await this.doctorProfileRepository.findOne({
-      where: { userId },
-    });
+  // --- Doctor Profile CRUD ---
 
-    if (existingProfile) {
-      throw new ConflictException(
-        'Doctor profile already exists for this account. Use PATCH to update details.',
-      );
+  async createProfile(userId: string, dto: CreateDoctorProfileDto): Promise<DoctorProfile> {
+    const existing = await this.doctorRepository.findOne({ where: { userId } });
+    if (existing) {
+      throw new ConflictException('Doctor profile already exists for this user');
     }
 
-    const profile = this.doctorProfileRepository.create({
+    const profile = this.doctorRepository.create({
       userId,
-      ...createDto,
+      ...dto,
     });
 
-    return await this.doctorProfileRepository.save(profile);
+    return this.doctorRepository.save(profile);
   }
 
-  async getProfile(userId: string) {
-    const profile = await this.doctorProfileRepository.findOne({
-      where: { userId },
-      relations: ['user'],
-    });
-
+  async getProfile(userId: string): Promise<DoctorProfile> {
+    const profile = await this.doctorRepository.findOne({ where: { userId } });
     if (!profile) {
-      throw new NotFoundException(
-        'Doctor profile not found. Please complete onboarding first.',
-      );
+      throw new NotFoundException('Doctor profile not found. Please complete profile onboarding first.');
     }
-
-    // Exclude password from populated user relation
-    if (profile.user) {
-      delete profile.user.password;
-    }
-
     return profile;
   }
 
-  async updateProfile(userId: string, updateDto: UpdateDoctorProfileDto) {
-    const profile = await this.doctorProfileRepository.findOne({
-      where: { userId },
-    });
+  async updateProfile(userId: string, dto: UpdateDoctorProfileDto): Promise<DoctorProfile> {
+    const profile = await this.getProfile(userId);
+    Object.assign(profile, dto);
+    return this.doctorRepository.save(profile);
+  }
 
-    if (!profile) {
-      throw new NotFoundException(
-        'Doctor profile not found. Please create a profile before updating.',
+  // --- Helper Methods ---
+
+  private timeToMinutes(timeStr: string): number {
+    const [hours, minutes] = timeStr.split(':').map(Number);
+    return hours * 60 + minutes;
+  }
+
+  private validateTimeRange(startTime: string, endTime: string): void {
+    const startMin = this.timeToMinutes(startTime);
+    const endMin = this.timeToMinutes(endTime);
+    if (startMin >= endMin) {
+      throw new BadRequestException(
+        `Invalid time range: startTime (${startTime}) must be earlier than endTime (${endTime})`,
       );
     }
+  }
 
-    // Prevent updating restricted fields (id, userId)
-    Object.assign(profile, updateDto);
+  private checkSlotOverlap(
+    slots: { startTime: string; endTime: string }[],
+    newStart: string,
+    newEnd: string,
+    ignoreId?: string,
+  ): void {
+    const newStartMin = this.timeToMinutes(newStart);
+    const newEndMin = this.timeToMinutes(newEnd);
 
-    return await this.doctorProfileRepository.save(profile);
+    for (const slot of slots) {
+      if (ignoreId && (slot as any).id === ignoreId) continue;
+      const existStartMin = this.timeToMinutes(slot.startTime);
+      const existEndMin = this.timeToMinutes(slot.endTime);
+
+      if (newStartMin < existEndMin && existStartMin < newEndMin) {
+        throw new BadRequestException(
+          `Time slot (${newStart} - ${newEnd}) overlaps with an existing slot (${slot.startTime} - ${slot.endTime})`,
+        );
+      }
+    }
+  }
+
+  // --- Recurring Availability Methods ---
+
+  async createRecurringAvailability(
+    userId: string,
+    dto: CreateRecurringAvailabilityDto,
+  ): Promise<RecurringAvailability> {
+    const doctor = await this.getProfile(userId);
+
+    this.validateTimeRange(dto.startTime, dto.endTime);
+
+    // Check existing recurring slots for this doctor on the specified day
+    const existingSlots = await this.recurringRepo.find({
+      where: { doctorId: doctor.id, dayOfWeek: dto.dayOfWeek },
+    });
+
+    this.checkSlotOverlap(existingSlots, dto.startTime, dto.endTime);
+
+    const slot = this.recurringRepo.create({
+      doctorId: doctor.id,
+      dayOfWeek: dto.dayOfWeek,
+      startTime: dto.startTime,
+      endTime: dto.endTime,
+      isAvailable: dto.isAvailable ?? true,
+    });
+
+    return this.recurringRepo.save(slot);
+  }
+
+  async getRecurringAvailability(userId: string): Promise<RecurringAvailability[]> {
+    const doctor = await this.getProfile(userId);
+    return this.recurringRepo.find({
+      where: { doctorId: doctor.id },
+      order: { dayOfWeek: 'ASC', startTime: 'ASC' },
+    });
+  }
+
+  async updateRecurringAvailability(
+    userId: string,
+    slotId: string,
+    dto: UpdateRecurringAvailabilityDto,
+  ): Promise<RecurringAvailability> {
+    const doctor = await this.getProfile(userId);
+
+    const slot = await this.recurringRepo.findOne({
+      where: { id: slotId, doctorId: doctor.id },
+    });
+    if (!slot) {
+      throw new NotFoundException('Recurring availability slot not found');
+    }
+
+    const dayOfWeek = dto.dayOfWeek || slot.dayOfWeek;
+    const startTime = dto.startTime || slot.startTime;
+    const endTime = dto.endTime || slot.endTime;
+
+    this.validateTimeRange(startTime, endTime);
+
+    const existingSlots = await this.recurringRepo.find({
+      where: { doctorId: doctor.id, dayOfWeek },
+    });
+
+    this.checkSlotOverlap(existingSlots, startTime, endTime, slotId);
+
+    slot.dayOfWeek = dayOfWeek;
+    slot.startTime = startTime;
+    slot.endTime = endTime;
+    if (dto.isAvailable !== undefined) slot.isAvailable = dto.isAvailable;
+
+    return this.recurringRepo.save(slot);
+  }
+
+  async deleteRecurringAvailability(userId: string, slotId: string): Promise<{ message: string }> {
+    const doctor = await this.getProfile(userId);
+    const slot = await this.recurringRepo.findOne({
+      where: { id: slotId, doctorId: doctor.id },
+    });
+    if (!slot) {
+      throw new NotFoundException('Recurring availability slot not found');
+    }
+
+    await this.recurringRepo.remove(slot);
+    return { message: 'Recurring availability slot deleted successfully' };
+  }
+
+  // --- Custom Availability Override Methods ---
+
+  async createCustomAvailabilityOverride(
+    userId: string,
+    dto: CreateCustomAvailabilityDto,
+  ): Promise<CustomAvailability> {
+    const doctor = await this.getProfile(userId);
+
+    // Validate date format (YYYY-MM-DD)
+    const dateObj = new Date(dto.date);
+    if (isNaN(dateObj.getTime())) {
+      throw new BadRequestException('Invalid date format. Expected YYYY-MM-DD');
+    }
+
+    if (dto.isAvailable !== false && dto.startTime && dto.endTime) {
+      this.validateTimeRange(dto.startTime, dto.endTime);
+
+      const existingCustom = await this.customRepo.find({
+        where: { doctorId: doctor.id, date: dto.date, isAvailable: true },
+      });
+
+      const validCustomSlots = existingCustom.filter(
+        (s) => s.startTime && s.endTime,
+      ) as { startTime: string; endTime: string }[];
+
+      this.checkSlotOverlap(validCustomSlots, dto.startTime, dto.endTime);
+    }
+
+    const customSlot = this.customRepo.create({
+      doctorId: doctor.id,
+      date: dto.date,
+      startTime: dto.startTime,
+      endTime: dto.endTime,
+      isAvailable: dto.isAvailable ?? true,
+      reason: dto.reason,
+    });
+
+    return this.customRepo.save(customSlot);
+  }
+
+  async getAvailabilityForDate(
+    userId: string,
+    dateString: string,
+  ): Promise<{
+    date: string;
+    dayOfWeek: DayOfWeek;
+    isCustomOverride: boolean;
+    availability: any[];
+  }> {
+    const doctor = await this.getProfile(userId);
+
+    if (!dateString || isNaN(new Date(dateString).getTime())) {
+      throw new BadRequestException('Valid date query parameter (date=YYYY-MM-DD) is required');
+    }
+
+    // Convert date string to DayOfWeek enum
+    const dateObj = new Date(dateString);
+    const dayIndex = dateObj.getDay(); // 0 is Sunday, 1 is Monday...
+    const daysMap: DayOfWeek[] = [
+      DayOfWeek.SUNDAY,
+      DayOfWeek.MONDAY,
+      DayOfWeek.TUESDAY,
+      DayOfWeek.WEDNESDAY,
+      DayOfWeek.THURSDAY,
+      DayOfWeek.FRIDAY,
+      DayOfWeek.SATURDAY,
+    ];
+    const dayOfWeek = daysMap[dayIndex];
+
+    // Check if custom override exists for this date
+    const customOverrides = await this.customRepo.find({
+      where: { doctorId: doctor.id, date: dateString },
+      order: { startTime: 'ASC' },
+    });
+
+    if (customOverrides.length > 0) {
+      return {
+        date: dateString,
+        dayOfWeek,
+        isCustomOverride: true,
+        availability: customOverrides,
+      };
+    }
+
+    // Fallback to weekly recurring availability for that day
+    const recurringSlots = await this.recurringRepo.find({
+      where: { doctorId: doctor.id, dayOfWeek },
+      order: { startTime: 'ASC' },
+    });
+
+    return {
+      date: dateString,
+      dayOfWeek,
+      isCustomOverride: false,
+      availability: recurringSlots,
+    };
   }
 }

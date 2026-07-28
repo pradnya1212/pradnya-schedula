@@ -20,6 +20,8 @@ async function forceRecreateSchema() {
     await client.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp";');
 
     console.log('🧹 Dropping existing tables if any...');
+    await client.query('DROP TABLE IF EXISTS "custom_availability" CASCADE;');
+    await client.query('DROP TABLE IF EXISTS "recurring_availability" CASCADE;');
     await client.query('DROP TABLE IF EXISTS "patient_profiles" CASCADE;');
     await client.query('DROP TABLE IF EXISTS "doctor_profiles" CASCADE;');
     await client.query('DROP TABLE IF EXISTS "users" CASCADE;');
@@ -69,8 +71,39 @@ async function forceRecreateSchema() {
       );
     `);
 
+    console.log('📅 Creating "recurring_availability" table...');
+    await client.query(`
+      CREATE TABLE "recurring_availability" (
+        "id" uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+        "doctorId" uuid NOT NULL,
+        "dayOfWeek" varchar NOT NULL,
+        "startTime" varchar(10) NOT NULL,
+        "endTime" varchar(10) NOT NULL,
+        "isAvailable" boolean NOT NULL DEFAULT true,
+        "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+        "updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+        CONSTRAINT "FK_recurring_availability_doctor" FOREIGN KEY ("doctorId") REFERENCES "doctor_profiles" ("id") ON DELETE CASCADE
+      );
+    `);
+
+    console.log('📅 Creating "custom_availability" table...');
+    await client.query(`
+      CREATE TABLE "custom_availability" (
+        "id" uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+        "doctorId" uuid NOT NULL,
+        "date" date NOT NULL,
+        "startTime" varchar(10),
+        "endTime" varchar(10),
+        "isAvailable" boolean NOT NULL DEFAULT true,
+        "reason" text,
+        "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+        "updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+        CONSTRAINT "FK_custom_availability_doctor" FOREIGN KEY ("doctorId") REFERENCES "doctor_profiles" ("id") ON DELETE CASCADE
+      );
+    `);
+
     console.log('\n======================================================');
-    console.log('✅ ALL 3 TABLES CREATED SUCCESSFULLY IN POSTGRESQL!');
+    console.log('✅ ALL 5 TABLES CREATED SUCCESSFULLY IN POSTGRESQL!');
     console.log('======================================================\n');
   } catch (error) {
     console.error('❌ Error recreating schema:', error.message);
